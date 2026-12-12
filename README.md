@@ -28,6 +28,7 @@ Asignatura: Herramientas Avanzadas para el Desarrollo de Aplicaciones (102HAD1),
 config/       Configuración del proyecto (settings.py, urls.py)
 catalogo/     App de datos de referencia: Categoria e Ingrediente
 recetas/      App principal: Receta y RecetaIngrediente
+docs/postman/ Colección de Postman con las pruebas de la API
 ```
 
 ## Modelo de datos
@@ -39,7 +40,14 @@ recetas/      App principal: Receta y RecetaIngrediente
 | `Receta` | Entidad principal. Tiene una `Categoria` (ForeignKey) y un campo `version` |
 | `RecetaIngrediente` | Tabla intermedia entre `Receta` e `Ingrediente`: guarda la cantidad y la unidad |
 
-Relaciones: una categoría tiene muchas recetas (ForeignKey), y una receta tiene muchos ingredientes y viceversa (ManyToManyField con `through`).
+```
+Categoria (1) ----< Receta (1) ----< RecetaIngrediente >---- (1) Ingrediente
+                                      cantidad, unidad
+```
+
+Relaciones: una categoría tiene muchas recetas (ForeignKey), y una receta tiene muchos ingredientes y viceversa (ManyToManyField con `through`). La tabla intermedia existe porque la cantidad cambia según la receta.
+
+Al borrar: una categoría o un ingrediente en uso no se pueden eliminar (`PROTECT`), y al eliminar una receta se eliminan sus líneas de ingredientes (`CASCADE`).
 
 ## Instalación
 
@@ -68,7 +76,7 @@ python manage.py loaddata catalogo_inicial
 python manage.py runserver
 ```
 
-La API queda en `http://127.0.0.1:8000/api/`. El comando `loaddata` carga 4 categorías y 6 ingredientes de ejemplo.
+La API queda en `http://127.0.0.1:8000/api/`. El comando `loaddata` carga 4 categorías y 6 ingredientes de ejemplo. Las recetas se crean desde el frontend o desde la propia API.
 
 ## Variables de entorno
 
@@ -103,13 +111,17 @@ Las recetas usan **bloqueo optimista** con el campo `version`. Para editar una r
 
 Los serializers validan que el nombre tenga al menos 3 caracteres, que el tiempo y las porciones sean de 1 o más, que la cantidad de un ingrediente sea mayor que 0, y que no se repita un ingrediente en la misma receta. Las categorías e ingredientes en uso por alguna receta no se pueden eliminar (responde 409).
 
+## Pruebas con Postman
+
+La colección está en `docs/postman/CocinaFacil_Postman_Sesion13.postman_collection.json`. Para usarla: abrir Postman, **Import**, elegir ese archivo y levantar el servidor (`python manage.py runserver`). Incluye las operaciones de categorías, ingredientes y recetas, un error de validación (400), el conflicto de versión (409) y el borrado protegido (409).
+
 ## Flujo de trabajo en Git
 
 Se usa GitHub Flow:
 
 | Rama | Propósito |
 |---|---|
-| `main` | Código estable y probado |
+| `main` | Código estable y probado, protegida: solo recibe Pull Requests aprobados |
 | `develop` | Integración de las funcionalidades |
 | `feature/<nombre>` | Una rama por tarea, creada desde `develop` |
 | `hotfix/<nombre>` | Correcciones urgentes |
@@ -130,9 +142,13 @@ Todo cambio llega a `develop` mediante un Pull Request revisado por otro integra
 |---|---|
 | Sesión 9: apps de Django y modelos | Hecho |
 | Sesión 11: API conectada al frontend, con CORS y variables de entorno | Hecho |
-| Sesión 13: CRUD completo probado con Postman | En progreso |
-| Sesión 14: integración final | Pendiente |
+| Sesión 13: CRUD completo probado con Postman | Hecho |
+| Sesión 14: integración final con el frontend, con manejo de errores y concurrencia | Hecho |
 
 ## Cambios de alcance
 
-- (Se completa con fecha y razón cuando se descarte o cambie alguna funcionalidad, como el login o los favoritos.)
+Funcionalidades de la Definición Técnica que se dejaron fuera (12/12/2026). Razón: se priorizó un CRUD completo, con control de concurrencia y bien explicado, antes que varias funciones a medias.
+
+- Autenticación de usuarios con JWT y gestión de perfiles.
+- Favoritos y colecciones.
+- Despliegue en la nube (es opcional según los lineamientos).
